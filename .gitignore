@@ -1,0 +1,17 @@
+.DS_Store
+*.log
+*.csv
+*.txt
+*.zip
+*.exe
+*.syso
+*.icns
+*.app/
+*.iconset/
+macos/StatsTest
+macos/make-icon
+macos/preview.png
+preview.json
+*.yaml
+*.yml
+.env*

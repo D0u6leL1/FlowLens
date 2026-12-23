@@ -1,0 +1,228 @@
+<!doctype html><html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FlowLens · Clash 流量监测</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--ink:#172444;--sub:#677897;--line:#e4e9f1;--teal:#008974;--green:#00b198;--blue:#6678ed;--soft:#f4f6fb;--paper:#fff}
+body{margin:0;color:var(--ink);background:#f3f6fb;font:14px/1.5 -apple-system,"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button,input,select,.search{border:1px solid #dce3ee;border-radius:9px;background:white;outline-offset:3px}button,select{transition:.15s;white-space:nowrap}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;height:36px;font-weight:550}
+button:hover,select:hover{border-color:#b4c2d8;background:#f6f9fd} button:active{transform:translateY(1px)}button:disabled{opacity:.48;cursor:default}
+button.primary{background:#192948;border-color:#192948;color:white}button.primary:hover{background:#2c4066}button.sq{width:36px;padding:0}
+svg.ic{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.75}
+.row,.between,.flex{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.flex{flex-wrap:wrap}
+.wrap{max-width:1340px;width:93%;margin:auto}header{background:#fff;border-bottom:1px solid var(--line)}header>.wrap{min-height:72px;padding:12px 0}
+.brand{gap:11px}.brand svg{width:39px;height:39px}.brand b{font:bold 23px "Segoe UI",Arial;letter-spacing:-.85px}.brand span{margin-left:4px;border-left:1px solid #dbe1eb;padding-left:15px;font-size:14px;color:var(--sub)}
+.status{font-size:13px;color:var(--teal);gap:8px;background:#e5f9f4;padding:5px 11px;border-radius:20px}
+.status i,.legend i,.dot{display:inline-block;background:currentColor;width:7px;height:7px;border-radius:50%;flex:none}.status.wait{color:#9c5c0c;background:#fff3d9}
+#elapsed{font:600 14px Menlo,monospace;letter-spacing:.4px;margin:0 6px 0 0;color:#485a7a}
+main.wrap{padding:24px 0 30px}.top{display:grid;grid-template-columns: .95fr 1.95fr;gap:20px}.card{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 7px #1d335204,0 8px 22px #27437703}
+.hero{position:relative;isolation:isolate;overflow:hidden;border:0;background:radial-gradient(100% 100% at 100% 0,#1f4560,transparent 95%),linear-gradient(120deg,#111f3c,#182e4a);color:#fff;padding:24px 26px;min-width:0}
+#wave{-webkit-mask-image:linear-gradient(90deg,transparent 43%,#0003 62%,#000 82%);position:absolute;inset:0;width:100%;height:100%;z-index:-1}.hero .caption{color:#f2f6ff;gap:9px;font-weight:550;font-size:15px}.caption svg{color:#5cedd2;width:19px;height:19px}.big{font:600 clamp(37px,3.7vw,53px)/1.2 "Segoe UI",Arial;letter-spacing:-1.5px;margin:13px 0 9px}.big span{font-size:21px;letter-spacing:0;color:#b9ccdf;font-weight:500}.ud{gap:18px;font-size:13px;color:#dbe6f9}.ud .row{gap:5px}.ud svg{color:#55e7cf}.ud .up svg{color:#b0b9ff}
+.bar{height:7px;display:flex;background:#ffffff20;border-radius:20px;overflow:hidden;margin:24px 0 11px}.bar i{background:#4be0c3;transition:width .4s}.bar i+i{background:#96a5ff}
+.split{font-size:13px;color:#c9d7e9}.split b{font-weight:600;color:white}.split .row{gap:6px}.split .dot{color:#4be0c3}.split .row+.row .dot{color:#96a5ff}
+.chart{padding:21px 25px 12px;min-width:0;display:flex;flex-direction:column}
+h2,h3,p{margin:0}h2{font-size:17px;letter-spacing:.25px;white-space:nowrap}.seg{display:flex;align-items:center;gap:1px;background:#f0f3f8;padding:3px;border-radius:10px}
+.seg button{font-size:12px;color:#647492;background:transparent;border:0;height:26px;padding:0 12px;border-radius:7px}
+.seg button.active{background:white;color:#1b2d4a;box-shadow:0 1px 5px #0c1c3c19;font-weight:600}
+.legend{border:0;height:26px;padding:0 4px;gap:6px;color:var(--sub);font-size:12px}.legend b{color:var(--ink);font-weight:600}
+.legend i{width:9px;height:9px;background:var(--green)}.legend+.legend i{background:var(--blue)}.muted{opacity:.43;text-decoration:line-through}.plot{flex:1;position:relative;min-height:158px;margin-top:8px}canvas{position:absolute;width:100%;height:100%;inset:0}
+#tip{position:absolute;pointer-events:none;background:#132443ee;color:white;border-radius:9px;padding:9px 13px;line-height:1.8;font-size:12px;top:5px;box-shadow:0 4px 18px #23375825}
+.summary{margin:16px 0 20px;padding:18px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.metric{display:flex;align-items:center;padding:0 8%;gap:13px;min-width:0}.metric+.metric{border-left:1px solid var(--line)}
+.tile{display:grid;place-items:center;flex:none;background:#edf1ff;color:#576be2;width:40px;height:40px;border-radius:12px}.tile svg{width:21px;height:21px}.metric:nth-child(2) .tile{color:#bd7018;background:#fff2dc}.metric:nth-child(3) .tile{color:#657491;background:#eef3f8}.metric:last-child .tile{color:#008e7c;background:#ddf9f2}.small,small{font-size:12px;color:var(--sub)}.metric b{display:block;font:600 19px/1.5 "Segoe UI",Arial;white-space:nowrap}.metric b.cn{font-size:14px;line-height:28px}.metric[title]{cursor:help}
+.rank{overflow:hidden}.rankhead{padding:20px 24px 16px}.rankhead .seg{margin-left:10px}.rankhead .seg button{font-size:13px;height:29px;padding:0 16px}.search{display:flex;padding:0 11px;height:36px;align-items:center;gap:8px;background:#fafbfd;color:#8a98b1}
+.search input{width:150px;background:none;outline:0;border:0;font-size:13px;color:var(--ink)}.search:focus-within{border-color:var(--green)}input::placeholder{color:#8b99ae}
+.filters{gap:22px;padding:0 25px;overflow:auto}.filters button{background:none;border:0;border-radius:0;height:39px;padding:0 2px 10px;position:relative;color:var(--sub);font-size:13px}
+.filters .active{color:var(--teal);font-weight:bold}.filters .active:after{content:"";position:absolute;height:3px;bottom:0;left:0;right:0;border-radius:4px;background:var(--green)}
+.table{overflow:auto}table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:830px;text-align:left;font-size:13px}
+th,td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px;height:53px;border-top:1px solid #edf0f5}th{height:39px;background:#f7f9fc;color:#687993;font-size:12px;font-weight:500}
+th:first-child,td:first-child{width:28%;padding-left:25px}th:nth-child(2){width:16%}th:nth-child(3){width:13%}th:nth-child(4),th:nth-child(5){width:11.5%}th:last-child{width:20%}
+th:nth-child(n+4),td:nth-child(n+4){text-align:right}td:last-child,th:last-child{padding-right:25px}th button{font-size:12px;height:28px;padding:0;border:0;background:transparent;color:inherit}
+th button.active{color:var(--teal)}td:nth-child(2),td:nth-child(5),td:nth-child(4){color:#586985}tr:hover td{background:#f9fcfe}
+.mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;font:bold 15px "Segoe UI",Arial}
+.label{overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:14px}
+.tag{font-size:12px;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:7px;color:#008972;background:#e2f8f2}.tag.direct{background:#ecf0ff;color:#5065d9}.tag.other{color:var(--sub);background:#f0f2f6}
+.tag.match{background:#fff2dc;color:#a65e0a}
+.volume{display:flex;align-items:center;gap:10px;justify-content:flex-end}.volume strong{min-width:74px;font-weight:600}.rail{flex:1;background:#edf1f7;border-radius:5px;height:6px;max-width:110px;overflow:hidden}.rail i{display:block;background:var(--green);height:100%;border-radius:5px}
+.bottom{padding:12px 24px;border-top:1px solid var(--line);color:var(--sub);font-size:12px}.bottom button{height:29px;width:30px;padding:0}.empty{padding:34px;text-align:center;color:var(--sub);font-size:13px}.empty b{font-size:15px;color:var(--ink);display:block;margin-bottom:7px}
+.note{margin:16px 2px 0;color:var(--sub);font-size:12px}.notice{margin-bottom:16px;background:#fff7e7;border:1px solid #f5e2bd;padding:12px 16px;border-radius:12px;color:#875621}.notice button{height:29px;background:#fff;border-color:#f3dfb8}
+dialog{border:1px solid var(--line);border-radius:19px;padding:25px;color:var(--ink);width:min(460px,93%);box-shadow:0 25px 105px #0e1f4238}dialog::backdrop{background:#12224060;backdrop-filter:blur(3px)}dialog label{display:block;margin-top:16px;font-size:13px;font-weight:600}dialog select,dialog input:not([type=checkbox]){display:block;width:100%;height:40px;padding:0 12px;margin:6px 0;font-weight:400}
+dialog p{color:var(--sub);font-size:13px;line-height:1.65;margin:10px 0;overflow-wrap:anywhere}
+dialog input[type=checkbox]{accent-color:#008974;width:16px;height:16px}dialog .end{justify-content:flex-end;margin-top:22px}
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);padding:12px 21px;background:#1b2d4a;color:white;border-radius:12px;box-shadow:0 5px 30px #16264219}
+@media(max-width:1080px){.wrap{width:95%}.top{grid-template-columns:1fr 1.7fr;gap:14px}.metric{padding:0 6%;gap:9px}.metric b{font-size:17px}.hero{padding:22px 20px}.chart{padding:17px 18px 10px}.chart .between{flex-wrap:wrap}.brand span{display:none}.rankhead{padding:17px}.rankhead .seg{margin-left:0}.rankhead .seg button{padding:0 10px}}
+@media(max-width:860px){.top{grid-template-columns:1fr}.hero{padding:22px 25px}.bar{margin-top:16px}.chart{min-height:252px}.summary{grid-template-columns:1fr 1fr;row-gap:19px}.metric:nth-child(3){border-left:0}.between{flex-wrap:wrap}.rankhead .row{flex-wrap:wrap}.brand b{font-size:19px}header .row{gap:6px}header>.wrap{justify-content:center}.wrap{width:94%}.big{font-size:42px}.filters{gap:15px;padding:0 15px}}
+@media(max-width:520px){#elapsed,.tile{display:none}.search input{width:120px}.filters{gap:12px}.metric{padding:0 14px}header button{padding:0 9px}.seg button{padding:0 9px}}
+body{-webkit-user-select:none}.label,td,#folder{-webkit-user-select:text}html{color-scheme:light}dialog{max-height:94vh;overflow:auto}.status{font-weight:500}.rankhead h2,.chart h2{font-weight:620}header>.wrap{min-height:65px}.gearhint{font-weight:450;color:var(--sub);font-size:12px}#folder{margin:8px 0;word-break:break-all}#openfolder{font-size:12px;padding:4px 10px;height:29px}dialog label{margin-top:12px}#settings>p{margin:7px 0}
+</style></head>
+<body>
+<header><div class="wrap between">
+<div class="row brand"><svg viewBox="0 0 48 48" id="logo" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="13" fill="#172948"/><g fill="none" stroke-linecap="round" stroke-width="4.3"><path d="M9 27h7l5-13 7 20 5-13h6" stroke="#60efd1"/><path d="M9 18h4M35 30h4" stroke="#b3beff"/></g></svg><b>FlowLens</b><span>Clash 流量监测</span></div>
+<div class="row"><div class="row status wait" id="status"><i></i><span>正在连接</span></div><div id="elapsed">00:00:00</div><button id="pause"><i data-i="pause"></i>暂停</button><button class="sq" title="重新统计" aria-label="重新统计" id="reset"><i data-i="reset"></i></button><button class="sq" title="连接与存储设置" aria-label="设置" id="gear"><i data-i="gear"></i></button></div>
+</div></header>
+<main class="wrap">
+<div class="between notice" id="notice" hidden><span></span><button id="configure">连接设置</button></div>
+<section class="top">
+<div class="card hero"><svg id="wave" viewBox="0 0 400 250" preserveAspectRatio="none"></svg>
+<div class="row caption"><i data-i="shield"></i>本次代理流量</div>
+<div class="big" id="used">0 <span>B</span></div>
+<div class="row ud"><div class="row"><i data-i="down"></i>下载 <b id="down">0 B</b></div><div class="row up"><i data-i="up"></i>上传 <b id="up">0 B</b></div></div>
+<div class="bar"><i></i><i></i></div><div class="between split" title="按本次已识别的代理和直连流量计算"><div class="row"><i class="dot"></i>代理 <b id="pct">—</b></div><div class="row"><i class="dot"></i>直连 <b id="dpct">—</b></div></div>
+</div>
+<div class="card chart"><div class="between">
+<div class="flex"><h2>实时速率</h2><button class="legend" id="lp" title="显示或隐藏代理曲线"><i></i>代理 <b>0 B/s</b></button><button class="legend" id="ld" title="显示或隐藏直连曲线"><i></i>直连 <b>0 B/s</b></button></div>
+<div class="seg" id="period"><button class="active" data-v="60">1 分钟</button><button data-v="300">5 分钟</button><button data-v="1800">30 分钟</button></div></div>
+<div class="plot"><canvas id="graph"></canvas><div id="tip" hidden></div></div>
+</div></section>
+<section class="card summary">
+<div class="metric" title="本次采样识别到的直连上传和下载合计"><span class="tile"><i data-i="direct"></i></span><div><div class="small">直连流量</div><b id="direct">0 B</b></div></div>
+<div class="metric" title="命中 Match 规则并走代理的流量，已计入本次代理流量"><span class="tile"><i data-i="branch"></i></span><div><div class="small">兜底走代理</div><b id="match">0 B</b></div></div>
+<div class="metric" title="本次内核总量减去已识别的代理和直连流量，含短连接、未知出口与计数差异"><span class="tile"><i data-i="layers"></i></span><div><div class="small">未归类流量</div><b id="other">0 B</b></div></div>
+<div class="metric" id="qbox"><span class="tile"><i data-i="pie"></i></span><div><div class="small" id="qlabel">订阅剩余 · 全账号</div><b id="quota" class="cn">暂无快照</b></div></div>
+</section>
+<section class="card rank"><div class="between rankhead"><div class="row"><h2>流量排行</h2><div class="seg" id="group"><button class="active" data-v="Host">按域名</button><button data-v="Process">按进程</button></div></div><div class="row"><label class="search"><i data-i="search"></i><input id="term" type="search" placeholder="搜索域名或进程" aria-label="搜索域名或进程"></label><button class="primary" id="csv" title="导出符合当前筛选的所有明细"><i data-i="export"></i>导出 CSV</button></div></div>
+<div id="filters" class="row filters"><button class="active" data-v="proxy">代理流量</button><button data-v="match">兜底代理</button><button data-v="direct">直连流量</button><button data-v="all">全部流量</button></div>
+<div class="table"><table><thead><tr><th id="first">域名</th><th id="second">进程</th><th>出口</th><th><button data-sort="Down">下载</button></th><th><button data-sort="Up">上传</button></th><th><button data-sort="Total" class="active">总流量 ↓</button></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="empty" id="empty"><b>等待连接</b>打开 Clash 后会自动开始统计</div>
+<div class="between bottom"><span id="total"></span><div class="row"><button id="prev" aria-label="上一页"><i data-i="left"></i></button><span id="pages">1 / 1</span><button id="next" aria-label="下一页"><i data-i="right"></i></button></div></div>
+</section>
+<div class="between note"><div class="row"><i data-i="lock"></i><span id="saved">本机只读采样，每秒一次</span></div><span id="since"></span></div>
+</main>
+<dialog id="settings"><div class="between"><h2>连接与存储</h2><button class="sq" aria-label="关闭" onclick="this.closest('dialog').close()"><i data-i="x"></i></button></div>
+<p id="source"></p>
+<form id="form" autocomplete="off"><label>连接方式<select id="mode"><option value="auto">自动检测 Clash Verge / Mihomo</option><option value="http">本机 HTTP 控制端口</option></select></label>
+<div id="http" hidden><label>控制端口 · 127.0.0.1<input id="port" type="number" min="1" max="65535" value="9090"></label><label>接口密钥 Secret<input id="secret" type="password" autocomplete="new-password" placeholder="无密钥时留空"></label><p>使用外部控制器端口，勿填写混合代理端口或订阅链接。密钥仅用于本机连接，退出后清除。</p></div>
+<p id="auto">优先使用 Clash Verge 的本机接口，再尝试 9097 和 9090。连接失败时会自动重试。</p>
+<label class="row"><input type="checkbox" id="save" checked>每 30 秒自动保存 TXT 报告</label>
+<p id="folder"></p><button type="button" id="openfolder">在访达中打开报告目录</button>
+<label class="row"><input type="checkbox" id="stay">关闭窗口后继续在菜单栏监测</label>
+<p class="gearhint">报告包含域名和进程汇总。按 ⌘Q 可完全退出。</p>
+<p>更换接口将开始新统计。短连接可能漏计，订阅快照可能延迟，并包含其他设备用量。</p>
+<div class="row end"><button type="button" onclick="this.closest('dialog').close()">取消</button><button class="primary">保存设置</button></div></form></dialog>
+<dialog id="confirm"><h2>重新开始统计？</h2><p>将清除窗口中的排行和曲线，已保存的报告会保留。Clash 的设置和订阅额度不受影响。</p><div class="row end"><button onclick="this.closest('dialog').close()">取消</button><button class="primary" id="yes">重新统计</button></div></dialog><div hidden id="toast"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+const paths={pause:'M8 5v14M16 5v14',play:'M6 4l14 8-14 8Z',reset:'M3 4v6h6 M4 9a8.5 8.5 0 1 1 0 7',gear:'M9 3l1-1h4l1 3 2 1 3-.3 2 4-2 2v2l2 2-2 4-3-.5-2 1-1 2h-4l-1-2-2-1-3 .5-2-4 2-2v-2l-2-2 2-4 3 .3 2-1Z M15.5 12a3.5 3.5 0 1 0 -7 0 3.5 3.5 0 1 0 7 0',shield:'M12 2 21 6v5q0 7-9 11Q3 18 3 11V6Z M8 12l3 3 5-6',down:'M12 3v17m-7-7 7 7 7-7',up:'M12 21V4m-7 7 7-7 7 7',direct:'M3 8h17l-5-5M21 16H4l5 5',branch:'M5 3v5q0 4 5 4h4q5 0 5 5v4M19 3v4q0 3-3 4M5 21v-4q0-2 2-3M15 17l4 4 4-4M1 17l4 4 4-4',layers:'M2 7l10-5 10 5-10 5Z M2 12l10 5 10-5M2 17l10 5 10-5',pie:'M10 3a9 9 0 1 0 11 11H10Z M14 2v8h8a9 9 0 0 0-8-8Z',search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',export:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',lock:'M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3',x:'M6 6l12 12M6 18 18 6'};
+const icon=k=>'<svg class="ic" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
+all('[data-i]').forEach(n=>n.outerHTML=icon(n.dataset.i));
+$('link[rel=icon]').href='data:image/svg+xml,'+encodeURIComponent($('#logo').outerHTML);
+$('#wave').innerHTML=Array.from({length:32},(_,i)=>'<path fill="none" stroke="'+(i>18?'#a4adff':'#52ecd2')+'" opacity=".21" stroke-width=".85" d="M170 '+(202-i*2.3)+' C285 '+(248-i*4.6)+' 268 '+(-7+i*6.2)+' 430 '+(28+i*3.8)+'"/>').join('');
+const size=n=>{let i=n>0?Math.min(4,Math.floor(Math.log10(Math.max(1,n))/3)):0;return (n/1000**i).toFixed(i===0?0:n/1000**i>=100?1:2)+' '+['B','KB','MB','GB','TB'][i]};
+const sum=b=>b.Up+b.Down,pad=n=>String(n).padStart(2,'0'),clock=n=>[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(pad).join(':'),time=t=>new Date(t).toTimeString().slice(0,8);
+const txt=(s,v)=>{$(s).textContent=v}, esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let data,range=60,proxy=true,direct=true,cursor=-1,filter='proxy',group='Host',sort='Total',sign=-1,page=0,filtered=[],timer,busy=false;
+function toast(s){txt('#toast',s);$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,3500)}
+function tabs(id,fn){let box=$(id);box.onclick=e=>{let b=e.target.closest('button');if(!b)return;box.querySelector('.active').classList.remove('active');b.classList.add('active');fn(b.dataset.v)}}
+function metric(){
+ const d=data,active=d.Connected&&!d.Paused;
+ $('.status').classList.toggle('wait',!active);txt('#status span',d.Paused?'已暂停':active?'监测中':d.Problem?'等待连接':'连接中');txt('#elapsed',clock(d.Seconds));
+ $('#pause').innerHTML=d.Paused?icon('play')+'继续':icon('pause')+'暂停';
+ const p=sum(d.Proxy),q=sum(d.Direct),k=sum(d.Kernel),rate=p+q?100*p/(p+q):0;
+ let [n,u]=size(p).split(' ');$('#used').innerHTML=n+' <span>'+u+'</span>';txt('#down',size(d.Proxy.Down));txt('#up',size(d.Proxy.Up));
+ txt('#pct',p+q?rate.toFixed(1)+'%':'—');txt('#dpct',p+q?(100-rate).toFixed(1)+'%':'—');
+ $('.bar i').style.width=rate+'%';$('.bar i+i').style.width=(p+q?100-rate:0)+'%';
+ txt('#direct',size(q));txt('#match',size(sum(d.Match)));txt('#other',size(Math.max(0,k-p-q)));
+ const quota=d.Quota;$('#quota').classList.toggle('cn',!quota);
+ txt('#quota',quota?((quota.Total-quota.Used)/2**30).toFixed(2)+' GiB':'暂无快照');
+ $('#qbox').title=quota?'更新于 '+new Date(quota.Updated*1000).toLocaleString()+'，总额度 '+(quota.Total/2**30).toFixed(2)+' GiB'+(d.Initial&&d.Initial.Updated<quota.Updated?'，本次快照差额 '+size(quota.Used-d.Initial.Used):''):'未读取到本机 Clash Verge 订阅记录。仍可统计本机流量。';
+ let last=active&&d.Chart?.at(-1);txt('#lp b',size(last?.Proxy||0)+'/s');txt('#ld b',size(last?.Direct||0)+'/s');
+ $('#notice').hidden=!(d.Problem||d.FileError);txt('#notice span',d.Problem||d.FileError);
+ txt('#saved',d.Save?'本机采样 · 每 30 秒自动保存报告':'本机采样 · 自动保存已关闭');$('#saved').title=d.Save?d.File:'';
+ txt('#since',(d.Start?time(d.Start)+' 开始 · ':'')+'内核合计 '+size(k)+' · 中断 '+d.Gaps+' 次 · 短连接可能漏计');
+}
+function chart(){
+ if(!data)return;
+ let cv=$('#graph'),w=cv.clientWidth,h=cv.clientHeight,dpr=window.devicePixelRatio||1;if(w<120||h<60)return;
+ cv.width=w*dpr;cv.height=h*dpr;let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);let a=data.Chart||[],end=a.at(-1)?.Time||Date.now(),start=end-range*1000;
+ a=a.filter(o=>o.Time>=start);const roof=a.reduce((m,z)=>Math.max(m,proxy?z.Proxy:0,direct?z.Direct:0),0);
+ let mult=roof>=1e9?1e9:roof>=1e6?1e6:roof>=1000||!roof?1000:1;
+ let ideal=(roof/mult||100)/4,step=10**Math.floor(Math.log10(ideal));step*=[1,1.5,2,2.5,3,4,5,6,8,10].find(n=>n*step>=ideal)||10;
+ let xmax=step*4*mult,unit=({'1':'B','1000':'KB','1000000':'MB','1000000000':'GB'})[mult]+'/s';
+ let L=69,R=w-13,T=11,B=h-26,X=t=>L+(R-L)*(t-start)/(end-start),Y=v=>B-(B-T)*v/xmax;
+ ctx.font='11px "Segoe UI", Arial';ctx.fillStyle='#7f8da5';ctx.textBaseline='middle';
+ for(let i=0;i<=4;i++){let y=Y(step*mult*i);ctx.fillText(i?Number((i*step).toFixed(3))+' '+unit:'0',0,y);ctx.beginPath();ctx.setLineDash(i?[4,4]:[]);ctx.strokeStyle='#e3e9f2';ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke()}
+ let count=w>520?6:3;
+ for(let i=0;i<=count;i++){let t=start+(end-start)*i/count;ctx.textAlign=i===count?'right':i===0?'left':'center';ctx.fillText(i===count&&data.Connected&&!data.Paused?'现在':time(t),X(t),B+18)}
+ ctx.setLineDash([]);
+ let series=[['Direct','#7282eb',direct],['Proxy','#00ad92',proxy]];
+ for(let [key,color,show] of series){
+ if(!show||!a.length)continue;
+ let fill=ctx.createLinearGradient(0,T,0,B);fill.addColorStop(0,color+'38');fill.addColorStop(1,color+'02');
+ let path=new Path2D();let first=a[0],prev;
+ function finish(){if(!prev)return;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.stroke(path);path.lineTo(X(prev.Time),B);path.lineTo(X(first.Time),B);path.closePath();ctx.fillStyle=fill;ctx.fill(path)}
+ for(let point of a){
+ if(!prev||point.Time-prev.Time>3500){finish();first=point;path=new Path2D();path.moveTo(X(point.Time),Y(point[key]))}
+ else {let mid=(X(point.Time)+X(prev.Time))/2;path.bezierCurveTo(mid,Y(prev[key]),mid,Y(point[key]),X(point.Time),Y(point[key]))}
+ prev=point}
+ finish();ctx.fillStyle=color;ctx.beginPath();ctx.arc(R,Y(prev[key]),3.2,0,Math.PI*2);ctx.fill();
+ }
+ let tip=$('#tip');tip.hidden=true;
+ if(cursor>=L&&a.length){let z=a.reduce((a,b)=>Math.abs(X(a.Time)-cursor)<Math.abs(X(b.Time)-cursor)?a:b);
+ if(Math.abs(X(z.Time)-cursor)>Math.max(12,(R-L)/range))return;
+ let x=X(z.Time);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.strokeStyle='#99a4bc';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.stroke();
+ tip.hidden=false;tip.style.left=Math.max(0,x>w-160?x-142:x+10)+'px';tip.innerHTML=time(z.Time)+'<br>代理　'+size(z.Proxy)+'/s<br>直连　'+size(z.Direct)+'/s'}
+}
+tabs('#period',v=>{range=+v;chart()});
+function lines(){if(!direct&&!proxy){proxy=direct=true}$('#lp').classList.toggle('muted',!proxy);$('#ld').classList.toggle('muted',!direct);chart()}
+$('#lp').onclick=()=>{proxy=!proxy;lines()};$('#ld').onclick=()=>{direct=!direct;lines()};
+$('#graph').onmousemove=e=>{cursor=e.offsetX;chart()};$('#graph').onmouseleave=()=>{cursor=-1;chart()};new ResizeObserver(chart).observe($('.plot'));
+const tagMap={direct:'直连',proxy:'代理',match:'兜底代理',other:'其他'},palette=[['#e4f7f4','#057d71'],['#eef0ff','#5264d4'],['#faeafa','#9a51ac'],['#e4f3ff','#2872b8'],['#ffefe3','#be691f']];
+function ranking(){
+ if(!data)return;
+ let other=group==='Host'?'Process':'Host',term=$('#term').value.trim().toLowerCase(),map=new Map();
+ txt('#first',group==='Host'?'域名':'进程');txt('#second',group==='Host'?'进程':'域名');
+ filtered=data.Rows.filter(r=>{
+ let match=r.Path==='proxy'&&r.Rule.toLowerCase()==='match';
+ if(filter!=='all'&&(filter==='match'?!match:r.Path!==filter))return false;
+ if(term&&!(r.Host+' '+r.Process).toLowerCase().includes(term))return false;
+ let key=r[group],v=map.get(key)||{name:key,others:new Set(),types:new Set(),rules:new Set(),Up:0,Down:0,Total:0};
+ v.others.add(r[other]);v.types.add(match?'match':r.Path);v.rules.add(r.Rule);v.Up+=r.Up;v.Down+=r.Down;v.Total+=sum(r);map.set(key,v);return true
+ });
+ let rows=[...map.values()].sort((a,b)=>sign*(a[sort]-b[sort])||a.name.localeCompare(b.name)),pages=Math.max(1,Math.ceil(rows.length/10));
+ page=Math.min(page,pages-1);let max=rows.reduce((m,x)=>Math.max(m,x.Total),1);
+ $('#rows').innerHTML=rows.slice(page*10,page*10+10).map(v=>{
+ const second=v.others.size===1?[...v.others][0]:v.others.size+(group==='Host'?' 个进程':' 个域名'),type=v.types.size===1?[...v.types][0]:'mixed';
+ const [bg,fg]=palette[[...v.name].reduce((x,c)=>x+c.charCodeAt(0),0)%palette.length];
+ const name=esc(v.name),mark=esc(v.name.replace(/^www\./,'').slice(0,1).toUpperCase());
+ return '<tr><td title="'+name+'"><div class="row"><span class="mark" style="background:'+bg+';color:'+fg+'">'+mark+'</span><span class="label">'+name+'</span></div></td><td title="'+esc([...v.others].slice(0,20).join('、'))+'">'+esc(second)+'</td><td title="'+esc([...v.rules].join('、'))+'"><span class="tag '+type+'"><i class="dot"></i>'+(tagMap[type]||'多种规则')+'</span></td><td>'+size(v.Down)+'</td><td>'+size(v.Up)+'</td><td><div class="volume"><span class="rail"><i style="width:'+Math.max(1,v.Total/max*100)+'%;background:'+(type==='direct'?'#7282eb':type==='match'?'#e9a54b':'#00b59a')+'"></i></span><strong>'+size(v.Total)+'</strong></div></td></tr>'
+ }).join('');
+ $('#empty').hidden=rows.length>0;$('#empty').innerHTML=!data.Connected?'<b>等待连接 Clash</b>请确认客户端已启动，或打开右上角设置。':term?'<b>没有匹配的结果</b>试试其他关键词或切换流量类型。':'<b>本次还没有'+({proxy:'代理',direct:'直连',match:'兜底代理',all:''})[filter]+'流量</b>新产生的流量会自动显示在这里。';
+ txt('#total','共 '+rows.length+' 项　·　合计 '+size(rows.reduce((s,x)=>s+x.Total,0)));
+ txt('#pages',(page+1)+' / '+pages);$('#prev').disabled=page<1;$('#next').disabled=page>=pages-1;$('#csv').disabled=!filtered.length
+}
+tabs('#filters',v=>{filter=v;page=0;ranking()});tabs('#group',v=>{group=v;page=0;ranking()});
+$('#term').oninput=()=>{page=0;ranking()};$('#prev').onclick=()=>{page--;ranking()};$('#next').onclick=()=>{page++;ranking()};
+all('[data-sort]').forEach(b=>b.onclick=()=>{sign=sort===b.dataset.sort?-sign:-1;sort=b.dataset.sort;page=0;
+ all('[data-sort]').forEach(n=>{let name=n.dataset.sort;n.classList.toggle('active',name===sort);n.textContent=({Total:'总流量',Up:'上传',Down:'下载'})[name]+(name===sort?(sign<0?' ↓':' ↑'):'')});ranking()});
+$('#csv').onclick=()=>{
+ const field=v=>'"'+String(v).replace(/^[\s]*[=+@-]/,s=>"'"+s).replace(/"/g,'""')+'"';
+ let csv='\ufeff域名,进程,出口,规则,下载字节,上传字节,总字节\r\n'+filtered.map(r=>[r.Host,r.Process,tagMap[r.Path],r.Rule,r.Down,r.Up,sum(r)].map(field).join(',')).join('\r\n');
+ window.webkit.messageHandlers.lens.postMessage({action:'export',csv}).then(ok=>{if(ok)toast('CSV 已保存')}).catch(e=>toast(e.message||'保存失败'));
+};
+async function api(action='state',body={}){
+ if(busy){if(action!=='state')setTimeout(()=>api(action,body),150);return}
+ busy=true;
+ try{
+ let next=await window.webkit.messageHandlers.lens.postMessage({action,body});
+ if(next.error){toast(next.error);return}
+ data=next;
+ if(action==='settings'){$('#secret').value='';$('#settings').close();toast('设置已保存')}
+ metric();chart();ranking()
+ }catch(e){$('#notice').hidden=false;txt('#notice span','本机服务已断开，请重新打开 FlowLens。');$('.status').classList.add('wait');txt('#status span','已断开');console.error(e)}
+ finally{busy=false}
+}
+$('#pause').onclick=()=>api('pause');$('#reset').onclick=()=>$('#confirm').showModal();$('#yes').onclick=()=>{$('#confirm').close();page=0;api('reset')};
+$('#gear').onclick=$('#configure').onclick=()=>{
+ txt('#source',data?.Connected?'当前连接　'+data.Source:'尚未连接本机 Clash');$('#save').checked=data?.Save??true;
+ txt('#folder',data?.Folder||'~/Library/Application Support/FlowLens/Reports');
+ $('#stay').checked=!!data?.Stay;
+ $('#mode').value=data?.Port?'http':'auto';$('#mode').onchange();$('#port').value=data?.Port||9090;$('#secret').value='';$('#secret').placeholder=data?.HasSecret?'留空保留当前密钥':'无密钥时留空';$('#settings').showModal()
+};
+$('#mode').onchange=()=>{$('#auto').hidden=$('#mode').value==='http';$('#http').hidden=!$('#auto').hidden;$('#port').disabled=$('#http').hidden};
+$('#mode').onchange();
+$('#openfolder').onclick=()=>window.webkit.messageHandlers.lens.postMessage({action:'folder'}).catch(()=>toast('报告目录无法打开'));
+$('#form').onsubmit=e=>{e.preventDefault();let http=$('#mode').value==='http';
+ let cfg={KeepSecret:!!(data?.HasSecret&&+$('#port').value===data.Port&&!$('#secret').value),Stay:$('#stay').checked,Save:$('#save').checked,Port:http?+$('#port').value:0,Secret:http?$('#secret').value:''};
+ if(http&&!cfg.Port){toast('请填写控制端口');return}api('settings',cfg)};
+api();setInterval(()=>{if(!document.hidden)api()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)api()})
+</script></body></html>
